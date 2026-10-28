@@ -393,7 +393,7 @@ class _RequestCardState extends State<_RequestCard> {
               bookFormat: book.format,
               donorName: book.owner.name,
               bookCondition: book.condition,
-              bookAuthor: (book.author?.isNotEmpty == true)
+              bookAuthor: (book.author.isNotEmpty == true)
               ? book.author
               : (request.bookAuthor ?? ''),
               userName: request.userName,
