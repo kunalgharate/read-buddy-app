@@ -85,12 +85,10 @@ class _DigitalDonationPageState extends State<DigitalDonationPage> {
     final raw = _linkController.text.trim();
     if (raw.isEmpty) return;
     final uri = Uri.tryParse(raw);
-    final ok = uri != null &&
-        (uri.scheme == 'http' || uri.scheme == 'https') &&
-        uri.host.isNotEmpty;
+    final ok = uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid http(s) link')),
+        const SnackBar(content: Text('Enter a valid https link')),
       );
       return;
     }
@@ -117,7 +115,7 @@ class _DigitalDonationPageState extends State<DigitalDonationPage> {
       await getIt<DonateRemoteDataSource>().createDigitalDonation(
         bookName: _titleController.text.trim(),
         author: _authorController.text.trim(),
-        category: _category?.title,
+        category: _category?.id,
         description: _descriptionController.text.trim(),
         language: _languageController.text.trim(),
         ebookLinks: List<String>.from(_links),

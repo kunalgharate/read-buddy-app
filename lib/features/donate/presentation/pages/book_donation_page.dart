@@ -365,10 +365,7 @@ class _DonationPageState extends State<_DonationPageContent> {
                 'address': _addressController.text.trim(),
                 'pincode': _pinController.text.trim(),
                 'mobile': _contractController.text.trim(),
-                if (preferredDate != null) ...{
-                  'preferredDate': preferredDate,
-                  'preferredPickupDate': preferredDate,
-                },
+                if (preferredDate != null) 'preferredDate': preferredDate,
               }
             : null,
         dropoff: _deliveryType == 'dropoff' && _selectedLibrary != null
@@ -1366,8 +1363,14 @@ class _DonationPageState extends State<_DonationPageContent> {
                         child: _LibraryCard(
                           library: library,
                           isSelected: isSelected,
-                          onUploadReceipt: () => _pickImage(false),
-                          hasReceipt: _receiptImage != null,
+                          // The multi-book endpoint has no receipt field, so
+                          // the control is hidden whenever extra books were
+                          // added (web parity: createMultiBookDonation).
+                          onUploadReceipt: _extraBooks.isEmpty
+                              ? () => _pickImage(false)
+                              : null,
+                          hasReceipt:
+                              _extraBooks.isEmpty && _receiptImage != null,
                         ),
                       ),
                     );
@@ -1512,7 +1515,7 @@ class _DonationPageState extends State<_DonationPageContent> {
           _confirmCard([
             _confirmRow('Cover Image', 'Attached ✓'),
           ]),
-        if (_receiptImage != null)
+        if (_receiptImage != null && _extraBooks.isEmpty)
           _confirmCard([
             _confirmRow('Receipt Image', 'Attached ✓'),
           ]),
@@ -1991,13 +1994,13 @@ class _StepLine extends StatelessWidget {
 class _LibraryCard extends StatelessWidget {
   final LibraryEntity library;
   final bool isSelected;
-  final VoidCallback onUploadReceipt;
+  final VoidCallback? onUploadReceipt;
   final bool hasReceipt;
 
   const _LibraryCard({
     required this.library,
     this.isSelected = false,
-    required this.onUploadReceipt,
+    this.onUploadReceipt,
     this.hasReceipt = false,
   });
 
@@ -2062,6 +2065,7 @@ class _LibraryCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
+                if (onUploadReceipt != null)
                 GestureDetector(
                   onTap: onUploadReceipt,
                   child: Container(

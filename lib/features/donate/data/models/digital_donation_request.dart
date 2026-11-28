@@ -76,7 +76,10 @@ Map<String, dynamic> buildMultiBookDonationFields({
     'fulfillmentType': fulfillmentType,
     if (fulfillmentType == 'PICKUP' && pickup != null)
       'pickup': jsonEncode(pickup),
-    if (fulfillmentType == 'DROPOFF' && dropoff != null)
+    // Accept both the canonical DROP_OFF used by the app and the legacy
+    // DROPOFF spelling so the selected library is never silently dropped.
+    if ((fulfillmentType == 'DROP_OFF' || fulfillmentType == 'DROPOFF') &&
+        dropoff != null)
       'dropoff': jsonEncode(dropoff),
   };
 }

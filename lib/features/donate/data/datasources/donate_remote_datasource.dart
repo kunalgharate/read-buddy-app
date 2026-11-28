@@ -148,6 +148,9 @@ class DonateRemoteDataSourceImpl implements DonateRemoteDataSource {
         );
       }
     } catch (e) {
+      if (kDebugMode) {
+        print('🔥 [DonateRemoteDataSource] Digital donation error: $e');
+      }
       throw Exception('Error creating digital donation: $e');
     }
   }

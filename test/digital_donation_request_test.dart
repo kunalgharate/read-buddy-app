@@ -52,12 +52,21 @@ void main() {
 
       final dropoff = buildMultiBookDonationFields(
         books: const [MultiBookEntry(bookName: 'Dune')],
-        fulfillmentType: 'DROPOFF',
+        fulfillmentType: 'DROP_OFF',
         pickup: const {'name': 'ignored'},
         dropoff: const {'libraryId': 'lib1'},
       );
       expect(dropoff.containsKey('pickup'), isFalse);
       expect(jsonDecode(dropoff['dropoff'] as String)['libraryId'], 'lib1');
+    });
+
+    test('still accepts the legacy DROPOFF spelling', () {
+      final fields = buildMultiBookDonationFields(
+        books: const [MultiBookEntry(bookName: 'Dune')],
+        fulfillmentType: 'DROPOFF',
+        dropoff: const {'libraryId': 'lib2'},
+      );
+      expect(jsonDecode(fields['dropoff'] as String)['libraryId'], 'lib2');
     });
   });
 }

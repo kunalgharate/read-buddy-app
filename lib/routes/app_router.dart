@@ -194,7 +194,7 @@ class AppRouter {
       case '/donate-digital':
         return MaterialPageRoute(
           builder: (_) => BlocProvider.value(
-            value: getIt<CategoryBloc>()..add(LoadCategories()),
+            value: getIt<CategoryBloc>(),
             child: const DigitalDonationPage(),
           ),
         );
