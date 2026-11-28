@@ -3,10 +3,34 @@ import 'package:dio/dio.dart';
 import 'package:read_buddy_app/core/network/api_constants.dart';
 import 'package:read_buddy_app/features/donate/data/models/donation_stats_model.dart';
 import 'package:read_buddy_app/features/donate/data/models/book_donation_request_model.dart';
+import 'package:read_buddy_app/features/donate/data/models/digital_donation_request.dart';
 
 abstract class DonateRemoteDataSource {
   Future<DonationStatsModel> getDonationStats();
   Future<void> createBookDonation(BookDonationRequestModel request);
+
+  /// Donate a digital book (ebook files and/or links + optional cover).
+  /// Web parity: POST /v1/donations/createDigitalDonation.
+  Future<void> createDigitalDonation({
+    required String bookName,
+    String? author,
+    String? category,
+    String? description,
+    String? language,
+    List<String> ebookLinks = const [],
+    List<String> ebookFilePaths = const [],
+    String? coverImagePath,
+  });
+
+  /// Donate several physical books in one submission.
+  /// Web parity: POST /v1/donations/createMultiBookDonation.
+  Future<void> createMultiBookDonation({
+    required List<MultiBookEntry> books,
+    required String fulfillmentType,
+    Map<String, dynamic>? pickup,
+    Map<String, dynamic>? dropoff,
+    List<String> bookImagePaths = const [],
+  });
   Future<void> uploadReceipt(String donationId, FormData formData);
   Future<Map<String, dynamic>> initiateMoneyDonation(
     int amount, {
@@ -76,6 +100,94 @@ class DonateRemoteDataSourceImpl implements DonateRemoteDataSource {
     } catch (e) {
       if (kDebugMode) print('🔥 [DonateRemoteDataSource] Error: $e');
       throw Exception('Error creating donation: $e');
+    }
+  }
+
+  // POST /api/v1/donations/createDigitalDonation
+  @override
+  Future<void> createDigitalDonation({
+    required String bookName,
+    String? author,
+    String? category,
+    String? description,
+    String? language,
+    List<String> ebookLinks = const [],
+    List<String> ebookFilePaths = const [],
+    String? coverImagePath,
+  }) async {
+    try {
+      final fields = buildDigitalDonationFields(
+        bookName: bookName,
+        author: author,
+        category: category,
+        description: description,
+        language: language,
+        ebookLinks: ebookLinks,
+      );
+      final formData = FormData.fromMap(fields);
+      for (final path in ebookFilePaths) {
+        formData.files.add(
+          MapEntry('ebookFiles', await MultipartFile.fromFile(path)),
+        );
+      }
+      if (coverImagePath != null && coverImagePath.isNotEmpty) {
+        formData.files.add(
+          MapEntry('coverImage', await MultipartFile.fromFile(coverImagePath)),
+        );
+      }
+
+      final response = await dio.post(
+        ApiConstants.createDigitalDonation,
+        data: formData,
+      );
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception(
+          response.data is Map
+              ? (response.data['error'] ?? response.data['message'])
+              : 'Failed to create digital donation',
+        );
+      }
+    } catch (e) {
+      throw Exception('Error creating digital donation: $e');
+    }
+  }
+
+  // POST /api/v1/donations/createMultiBookDonation
+  @override
+  Future<void> createMultiBookDonation({
+    required List<MultiBookEntry> books,
+    required String fulfillmentType,
+    Map<String, dynamic>? pickup,
+    Map<String, dynamic>? dropoff,
+    List<String> bookImagePaths = const [],
+  }) async {
+    try {
+      final fields = buildMultiBookDonationFields(
+        books: books,
+        fulfillmentType: fulfillmentType,
+        pickup: pickup,
+        dropoff: dropoff,
+      );
+      final formData = FormData.fromMap(fields);
+      for (final path in bookImagePaths) {
+        formData.files.add(
+          MapEntry('bookImages', await MultipartFile.fromFile(path)),
+        );
+      }
+
+      final response = await dio.post(
+        ApiConstants.createMultiBookDonation,
+        data: formData,
+      );
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception(
+          response.data is Map
+              ? (response.data['error'] ?? response.data['message'])
+              : 'Failed to create multi-book donation',
+        );
+      }
+    } catch (e) {
+      throw Exception('Error creating multi-book donation: $e');
     }
   }
 

@@ -87,7 +87,10 @@ class _BookFormatBottomSheetState extends State<BookFormatBottomSheet> {
                   label: 'Digital book',
                   description: 'Share it online & offline',
                   isSelected: selectedFormat == 'digital',
-                  onTap: _showComingSoon,
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(context, '/donate-digital');
+                  },
                 ),
               ),
             ],

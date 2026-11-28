@@ -80,5 +80,18 @@ void main() {
       });
       expect(model.returnPickupAddress, isNull);
     });
+
+    test('maps extension status and date for admin extension review', () {
+      final model = BookRequestModel.fromJson({
+        '_id': 'req9',
+        'status': 'delivered',
+        'fulfillmentMethod': 'PICKUP',
+        'paymentStatus': 'FREE',
+        'extensionStatus': 'PENDING',
+        'extensionDate': '2026-11-20T00:00:00.000Z',
+      });
+      expect(model.extensionStatus, 'PENDING');
+      expect(model.extensionDate, '2026-11-20T00:00:00.000Z');
+    });
   });
 }

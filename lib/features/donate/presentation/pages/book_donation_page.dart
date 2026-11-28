@@ -12,6 +12,8 @@ import 'package:read_buddy_app/features/category_crud/domain/entity/category_eni
 import 'package:read_buddy_app/features/category_crud/presentation/bloc/bloc/category_bloc.dart';
 import 'package:read_buddy_app/features/donate/domain/entities/book_donation_request.dart';
 import 'package:read_buddy_app/features/library/domain/entities/library_entity.dart';
+import 'package:read_buddy_app/features/donate/data/datasources/donate_remote_datasource.dart';
+import 'package:read_buddy_app/features/donate/data/models/digital_donation_request.dart';
 import 'package:read_buddy_app/features/donate/presentation/bloc/donate_book_bloc.dart';
 import 'package:read_buddy_app/core/services/location_service.dart';
 import 'package:geolocator/geolocator.dart';
@@ -45,6 +47,11 @@ class _DonationPageState extends State<_DonationPageContent> {
   CategoryEntity? _selectedCategory;
   final _languageController = TextEditingController();
   final _aboutController = TextEditingController();
+
+  /// Additional books donated in the same submission (web parity:
+  /// DonateHardcoverBook → createMultiBookDonation for N > 1 books).
+  final List<_ExtraBook> _extraBooks = [];
+  bool _submittingMulti = false;
   String _bookCondition = 'good';
   File? _bookImage;
   final _categorySearchController = TextEditingController();
@@ -284,6 +291,13 @@ class _DonationPageState extends State<_DonationPageContent> {
       return;
     }
 
+    // Multiple books go through the multi-book endpoint (web parity);
+    // the single-book flow below stays untouched for one book.
+    if (_extraBooks.isNotEmpty) {
+      _submitMultiDonation();
+      return;
+    }
+
     final request = BookDonationRequest(
       fulfillmentType: _deliveryType == 'dropoff' ? 'DROP_OFF' : 'PICKUP',
       bookDetails: BookDetails(
@@ -314,6 +328,372 @@ class _DonationPageState extends State<_DonationPageContent> {
           : null,
     );
     context.read<DonateBookBloc>().add(SubmitBookDonationEvent(request));
+  }
+
+  /// Submits the primary book plus [_extraBooks] in one multipart request.
+  /// Mirrors the web `createMultiBookDonation` contract: the `books` array
+  /// is JSON-encoded and fulfillment details use the same shape as the
+  /// single-book payload.
+  Future<void> _submitMultiDonation() async {
+    if (_submittingMulti) return;
+    setState(() => _submittingMulti = true);
+    try {
+      final preferredDate = _preferredDate != null
+          ? '${_preferredDate!.day.toString().padLeft(2, '0')}'
+              '/${_preferredDate!.month.toString().padLeft(2, '0')}'
+              '/${_preferredDate!.year}'
+          : null;
+
+      final books = <MultiBookEntry>[
+        MultiBookEntry(
+          bookName: _titleController.text.trim(),
+          category: _selectedCategory?.id,
+          condition: _bookCondition.toLowerCase().replaceAll(' ', '_'),
+          description: _aboutController.text.trim(),
+          language: _languageController.text.trim(),
+          format: 'physical',
+        ),
+        ..._extraBooks.map((b) => b.toEntry()),
+      ];
+
+      await getIt<DonateRemoteDataSource>().createMultiBookDonation(
+        books: books,
+        fulfillmentType: _deliveryType == 'dropoff' ? 'DROP_OFF' : 'PICKUP',
+        pickup: _deliveryType == 'pickup'
+            ? {
+                'name': _nameController.text.trim(),
+                'address': _addressController.text.trim(),
+                'pincode': _pinController.text.trim(),
+                'mobile': _contractController.text.trim(),
+                if (preferredDate != null) ...{
+                  'preferredDate': preferredDate,
+                  'preferredPickupDate': preferredDate,
+                },
+              }
+            : null,
+        dropoff: _deliveryType == 'dropoff' && _selectedLibrary != null
+            ? {'libraryId': _selectedLibrary!.id}
+            : null,
+        bookImagePaths: [if (_bookImage != null) _bookImage!.path],
+      );
+
+      if (!mounted) return;
+      try {
+        context.read<BookBloc>().add(RefreshBooks());
+      } catch (e) {
+        debugPrint('❌ BookBloc refresh failed: $e');
+      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const DonationSuccessScreen()),
+      );
+    } catch (e) {
+      debugPrint('❌ Multi-book donation error: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to submit. Please try again.',
+            style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _submittingMulti = false);
+    }
+  }
+
+  // ─── Additional books (multi-book donation) ──────────────────────────
+
+  Widget _buildExtraBooksSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _label('More Books (Optional)'),
+            TextButton.icon(
+              onPressed: _showAddExtraBookDialog,
+              icon: const Icon(Icons.add, size: 18, color: _primaryGreen),
+              label: Text(
+                'Add another book',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: _primaryGreen,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_extraBooks.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          ..._extraBooks.asMap().entries.map(
+                (e) => _extraBookCard(e.key, e.value),
+              ),
+        ] else
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Donating several books? Add them here so they are picked up together.',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: const Color(0xFF999999),
+                height: 1.4,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _extraBookCard(int index, _ExtraBook book) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE0E0E0)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.menu_book_outlined,
+            size: 20,
+            color: Color(0xFF7A9BB5),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  book.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _textDark,
+                  ),
+                ),
+                Text(
+                  [
+                    if (book.categoryTitle != null) book.categoryTitle!,
+                    book.condition.replaceAll('_', ' '),
+                  ].join(' • '),
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: const Color(0xFF999999),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close, size: 18, color: Colors.redAccent),
+            onPressed: () => setState(() => _extraBooks.removeAt(index)),
+            tooltip: 'Remove',
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddExtraBookDialog() {
+    final titleCtrl = TextEditingController();
+    final authorCtrl = TextEditingController();
+    final languageCtrl = TextEditingController();
+    final aboutCtrl = TextEditingController();
+    CategoryEntity? category;
+    String condition = 'good';
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: Text(
+                'Add another book',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: _textDark,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('Book Title *'),
+                    const SizedBox(height: 6),
+                    _textField(titleCtrl, 'Enter book title'),
+                    const SizedBox(height: 12),
+                    _label('Author'),
+                    const SizedBox(height: 6),
+                    _textField(authorCtrl, 'Enter author name'),
+                    const SizedBox(height: 12),
+                    _label('Category'),
+                    const SizedBox(height: 6),
+                    BlocBuilder<CategoryBloc, CategoryState>(
+                      builder: (context, state) {
+                        final categories = state is CategoryLoaded
+                            ? state.categories
+                            : const <CategoryEntity>[];
+                        return DropdownButtonFormField<String>(
+                          initialValue: category?.id,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            hintText: 'Select category',
+                            hintStyle: GoogleFonts.poppins(
+                              fontSize: 14,
+                              color: const Color(0xFF999999),
+                            ),
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide:
+                                  const BorderSide(color: Color(0xFFE0E0E0)),
+                            ),
+                          ),
+                          items: categories
+                              .map(
+                                (c) => DropdownMenuItem(
+                                  value: c.id,
+                                  child: Text(
+                                    c.title.capitalizeEachWord,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.poppins(fontSize: 13),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (id) => setDialogState(() {
+                            category = id == null
+                                ? null
+                                : categories.firstWhere((c) => c.id == id);
+                          }),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _label('Condition'),
+                    const SizedBox(height: 6),
+                    DropdownButtonFormField<String>(
+                      initialValue: condition,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFE0E0E0)),
+                        ),
+                      ),
+                      items: _conditions
+                          .map(
+                            (c) => DropdownMenuItem(
+                              value: c.toLowerCase().replaceAll(' ', '_'),
+                              child: Text(
+                                c,
+                                style: GoogleFonts.poppins(fontSize: 13),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) =>
+                          setDialogState(() => condition = v ?? condition),
+                    ),
+                    const SizedBox(height: 12),
+                    _label('Language'),
+                    const SizedBox(height: 6),
+                    _textField(languageCtrl, 'Enter language'),
+                    const SizedBox(height: 12),
+                    _label('About'),
+                    const SizedBox(height: 6),
+                    _textField(aboutCtrl, 'Short description...', maxLines: 3),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(
+                    'Cancel',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: const Color(0xFF999999),
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryGreen,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: () {
+                    final title = titleCtrl.text.trim();
+                    if (title.isEmpty) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please enter the book title'),
+                        ),
+                      );
+                      return;
+                    }
+                    setState(() {
+                      _extraBooks.add(
+                        _ExtraBook(
+                          title: title,
+                          author: authorCtrl.text.trim(),
+                          language: languageCtrl.text.trim(),
+                          condition: condition,
+                          categoryId: category?.id,
+                          categoryTitle: category?.title.capitalizeEachWord,
+                          description: aboutCtrl.text.trim(),
+                        ),
+                      );
+                    });
+                    Navigator.pop(dialogContext);
+                  },
+                  child: Text(
+                    'Add',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   // ─── Category Search Dialog (improved, no images) ─────────
@@ -805,6 +1185,8 @@ class _DonationPageState extends State<_DonationPageContent> {
         _label('About Book'),
         const SizedBox(height: 8),
         _textField(_aboutController, 'Write about the book...', maxLines: 4),
+        const SizedBox(height: 16),
+        _buildExtraBooksSection(),
         const SizedBox(height: 32),
         _primaryButton('Next', () {
           // Validate mandatory fields before proceeding
@@ -1102,6 +1484,12 @@ class _DonationPageState extends State<_DonationPageContent> {
           ),
           _confirmRow('Language', _languageController.text.trim()),
           _confirmRow('Donor Name', _nameController.text.trim()),
+          if (_extraBooks.isNotEmpty)
+            _confirmRow(
+              'Additional Books',
+              '${_extraBooks.length} more '
+              '(total ${_extraBooks.length + 1})',
+            ),
         ]),
         const SizedBox(height: 16),
 
@@ -1132,7 +1520,7 @@ class _DonationPageState extends State<_DonationPageContent> {
         const SizedBox(height: 32),
         BlocBuilder<DonateBookBloc, DonateBookState>(
           builder: (context, state) {
-            final isLoading = state is DonateBookLoading;
+            final isLoading = state is DonateBookLoading || _submittingMulti;
             return _primaryButton(
               'Submit',
               isLoading ? null : _submitForm,
@@ -1715,4 +2103,36 @@ class _LibraryCard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One additional book in a multi-book donation (web parity: an entry in
+/// the `books` array of `createMultiBookDonation`).
+class _ExtraBook {
+  final String title;
+  final String author;
+  final String language;
+  final String condition;
+  final String? categoryId;
+  final String? categoryTitle;
+  final String description;
+
+  const _ExtraBook({
+    required this.title,
+    required this.author,
+    required this.language,
+    required this.condition,
+    required this.categoryId,
+    required this.categoryTitle,
+    required this.description,
+  });
+
+  MultiBookEntry toEntry() => MultiBookEntry(
+        bookName: title,
+        author: author.isEmpty ? null : author,
+        category: categoryId,
+        condition: condition,
+        description: description.isEmpty ? null : description,
+        language: language.isEmpty ? null : language,
+        format: 'physical',
+      );
 }
