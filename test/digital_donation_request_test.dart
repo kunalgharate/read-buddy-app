@@ -37,7 +37,8 @@ void main() {
     test('includes only the details that match the fulfillment type', () {
       final pickup = buildMultiBookDonationFields(
         books: const [
-          MultiBookEntry(bookName: 'Dune', author: 'Herbert', condition: 'Good'),
+          MultiBookEntry(
+              bookName: 'Dune', author: 'Herbert', condition: 'Good'),
         ],
         fulfillmentType: 'PICKUP',
         pickup: const {'name': 'Ada', 'mobile': '9999999999'},

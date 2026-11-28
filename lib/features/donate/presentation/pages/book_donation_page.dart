@@ -1491,7 +1491,7 @@ class _DonationPageState extends State<_DonationPageContent> {
             _confirmRow(
               'Additional Books',
               '${_extraBooks.length} more '
-              '(total ${_extraBooks.length + 1})',
+                  '(total ${_extraBooks.length + 1})',
             ),
         ]),
         const SizedBox(height: 16),
@@ -2066,25 +2066,26 @@ class _LibraryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 if (onUploadReceipt != null)
-                GestureDetector(
-                  onTap: onUploadReceipt,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: hasReceipt ? Colors.blue : const Color(0xFF2CE07F),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      hasReceipt ? 'Receipt Selected ✅' : 'Upload receipt',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                  GestureDetector(
+                    onTap: onUploadReceipt,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color:
+                            hasReceipt ? Colors.blue : const Color(0xFF2CE07F),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        hasReceipt ? 'Receipt Selected ✅' : 'Upload receipt',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

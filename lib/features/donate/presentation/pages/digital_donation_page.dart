@@ -198,8 +198,9 @@ class _DigitalDonationPageState extends State<DigitalDonationPage> {
             const SizedBox(height: 12),
             BlocBuilder<CategoryBloc, CategoryState>(
               builder: (context, state) {
-                final categories =
-                    state is CategoryLoaded ? state.categories : const <CategoryEntity>[];
+                final categories = state is CategoryLoaded
+                    ? state.categories
+                    : const <CategoryEntity>[];
                 return DropdownButtonFormField<String>(
                   initialValue: _category?.id,
                   isExpanded: true,
@@ -253,7 +254,8 @@ class _DigitalDonationPageState extends State<DigitalDonationPage> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.insert_drive_file_outlined),
-                title: Text(_fileNames[i], maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(_fileNames[i],
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
                 trailing: IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: _submitting
