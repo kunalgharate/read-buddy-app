@@ -56,7 +56,7 @@ class BookDonationRequestModel extends BookDonationRequest {
 
       // Preferred date/time for pickup scheduling
       if (pickupDetails!.preferredDate != null) {
-        pickup['preferredDate'] = pickupDetails!.preferredDate;
+        pickup['preferredPickupDate'] = pickupDetails!.preferredDate;
       }
       if (pickupDetails!.preferredTime != null) {
         pickup['preferredTime'] = pickupDetails!.preferredTime;
@@ -68,8 +68,9 @@ class BookDonationRequestModel extends BookDonationRequest {
     // ── Dropoff details (key: 'dropoff') ──────────────────────
     if (fulfillmentType == 'DROP_OFF' && dropoffDetails != null) {
       data['dropoff'] = {
-        'libraryId': dropoffDetails!
-            .libraryId, // ✅ server expects 'dropoff' not 'dropoffDetails'
+        'libraryId': dropoffDetails!.libraryId,
+        if (dropoffDetails!.preferredDate != null)
+          'preferredDropDate': dropoffDetails!.preferredDate,
       };
     }
 

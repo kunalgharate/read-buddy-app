@@ -61,7 +61,7 @@ class PickupDetails extends Equatable {
   final String address;
   final String pincode;
   final String mobile; // ✅ renamed from 'phoneNumber' to match server
-  final String? preferredDate; // DD/MM/YYYY
+  final String? preferredDate; // YYYY-MM-DD
   final String? preferredTime; // HH:mm
   final double? latitude;
   final double? longitude;
@@ -92,9 +92,10 @@ class PickupDetails extends Equatable {
 
 class DropoffDetails extends Equatable {
   final String libraryId;
+  final String? preferredDate; // YYYY-MM-DD
 
-  const DropoffDetails({required this.libraryId});
+  const DropoffDetails({required this.libraryId, this.preferredDate});
 
   @override
-  List<Object?> get props => [libraryId];
+  List<Object?> get props => [libraryId, preferredDate];
 }

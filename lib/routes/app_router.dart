@@ -32,6 +32,7 @@ import 'package:read_buddy_app/features/bookcrud/presentation/pages/books_list_p
 import 'package:read_buddy_app/features/category_crud/presentation/pages/category_list_page.dart';
 import 'package:read_buddy_app/features/donate/presentation/pages/book_donation_page.dart';
 import 'package:read_buddy_app/features/donate/presentation/pages/digital_donation_page.dart';
+import 'package:read_buddy_app/features/donate/presentation/pages/media_donation_page.dart';
 import 'package:read_buddy_app/features/category_crud/presentation/bloc/bloc/category_bloc.dart';
 import 'package:read_buddy_app/features/wishlist/presentation/pages/wishlist_page.dart';
 import 'package:read_buddy_app/features/wishlist/presentation/bloc/wishlist_bloc.dart';
@@ -197,6 +198,14 @@ class AppRouter {
             value: getIt<CategoryBloc>(),
             child: const DigitalDonationPage(),
           ),
+        );
+      case '/donate-audiobook':
+        return MaterialPageRoute(
+          builder: (_) => const MediaDonationPage(isVideo: false),
+        );
+      case '/donate-videobook':
+        return MaterialPageRoute(
+          builder: (_) => const MediaDonationPage(isVideo: true),
         );
       // case '/book-format':
       //   return MaterialPageRoute(builder: (_) => const BookFormatScreen());
