@@ -41,6 +41,12 @@ class BookRequestEntity extends Equatable {
   final String? returnPickupAddress;
   final String? rejectionReason;
 
+  /// Due-date extension workflow (web parity): `PENDING` when the user has
+  /// requested an extension that awaits an admin decision, otherwise
+  /// `APPROVED` / `REJECTED` or null when no extension was requested.
+  final String? extensionStatus;
+  final String? extensionDate;
+
   const BookRequestEntity({
     required this.id,
     this.userId,
@@ -81,6 +87,8 @@ class BookRequestEntity extends Equatable {
     this.pickupTime,
     this.returnPickupAddress,
     this.rejectionReason,
+    this.extensionStatus,
+    this.extensionDate,
   });
 
   @override
@@ -124,5 +132,7 @@ class BookRequestEntity extends Equatable {
         pickupTime,
         returnPickupAddress,
         rejectionReason,
+        extensionStatus,
+        extensionDate,
       ];
 }

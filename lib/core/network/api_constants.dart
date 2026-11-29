@@ -60,6 +60,10 @@ class ApiConstants {
   static String get myImpact => '$baseUrl/v1/donations/my-impact';
   static String get createBookDonation =>
       '$baseUrl/v1/donations/createBookDonation';
+  static String get createDigitalDonation =>
+      '$baseUrl/v1/donations/createDigitalDonation';
+  static String get createMultiBookDonation =>
+      '$baseUrl/v1/donations/createMultiBookDonation';
   static String uploadDonationReceipt(String donationId) =>
       '$baseUrl/v1/donations/$donationId/uploadReceipt';
 

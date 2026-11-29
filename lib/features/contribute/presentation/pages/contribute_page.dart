@@ -363,7 +363,7 @@ class _ContributePageState extends State<ContributePage> {
       runSpacing: 8,
       children: [
         _chip(context, 'Hardcover', true),
-        _chip(context, 'Digital Book', false),
+        _chip(context, 'Digital Book', true),
         _chip(context, 'Audio Book', false),
         _chip(context, 'Video Book', false),
       ],

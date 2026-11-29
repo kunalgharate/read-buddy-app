@@ -41,6 +41,8 @@ class BookRequestModel extends BookRequestEntity {
     super.pickupTime,
     super.returnPickupAddress,
     super.rejectionReason,
+    super.extensionStatus,
+    super.extensionDate,
   });
 
   factory BookRequestModel.fromJson(Map<String, dynamic> json) {
@@ -133,6 +135,12 @@ class BookRequestModel extends BookRequestEntity {
           ? json['returnPickupAddress'] as String
           : null,
       rejectionReason: json['rejectionReason'] ?? json['reason'],
+      extensionStatus: json['extensionStatus'] is String
+          ? json['extensionStatus'] as String
+          : null,
+      extensionDate: json['extensionDate'] is String
+          ? json['extensionDate'] as String
+          : null,
     );
   }
 }
