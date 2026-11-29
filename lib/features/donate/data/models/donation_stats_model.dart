@@ -11,6 +11,8 @@ class BookStatusItemModel extends BookStatusItem {
     super.createdAt,
     super.categoryName,
     super.coverImageUrl,
+    super.pickupDetails,
+    super.dropDetails,
   });
 
   factory BookStatusItemModel.fromJson(Map<String, dynamic> json) {
@@ -34,6 +36,12 @@ class BookStatusItemModel extends BookStatusItem {
       createdAt: json['createdAt']?.toString(),
       categoryName: categoryName,
       coverImageUrl: json['coverImageUrl']?.toString(),
+      pickupDetails: json['pickupDetails'] is Map
+          ? Map<String, dynamic>.from(json['pickupDetails'] as Map)
+          : null,
+      dropDetails: json['dropDetails'] is Map
+          ? Map<String, dynamic>.from(json['dropDetails'] as Map)
+          : null,
     );
   }
 }

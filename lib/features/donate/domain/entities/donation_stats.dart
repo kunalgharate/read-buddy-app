@@ -29,6 +29,8 @@ class BookStatusItem extends Equatable {
   final String? createdAt;
   final String? categoryName;
   final String? coverImageUrl;
+  final Map<String, dynamic>? pickupDetails;
+  final Map<String, dynamic>? dropDetails;
 
   const BookStatusItem({
     required this.id,
@@ -40,6 +42,8 @@ class BookStatusItem extends Equatable {
     this.createdAt,
     this.categoryName,
     this.coverImageUrl,
+    this.pickupDetails,
+    this.dropDetails,
   });
 
   @override
@@ -53,5 +57,7 @@ class BookStatusItem extends Equatable {
         createdAt,
         categoryName,
         coverImageUrl,
+        pickupDetails,
+        dropDetails,
       ];
 }

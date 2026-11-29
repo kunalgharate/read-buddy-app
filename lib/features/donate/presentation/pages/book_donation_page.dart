@@ -63,6 +63,7 @@ class _DonationPageState extends State<_DonationPageContent> {
   final _pinController = TextEditingController();
   final _contractController = TextEditingController();
   DateTime? _preferredDate;
+  DateTime? _preferredDropDate;
   LibraryEntity? _selectedLibrary;
 
   // Fresh user position for the drop-off 15km filter (see _resolveDropPosition).
@@ -129,11 +130,12 @@ class _DonationPageState extends State<_DonationPageContent> {
     }
   }
 
-  Future<void> _pickDate() async {
+  Future<void> _pickDate({bool dropoff = false}) async {
+    final selectedDate = dropoff ? _preferredDropDate : _preferredDate;
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _preferredDate ?? now,
+      initialDate: selectedDate ?? now,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
       builder: (context, child) => Theme(
@@ -147,7 +149,15 @@ class _DonationPageState extends State<_DonationPageContent> {
         child: child!,
       ),
     );
-    if (picked != null) setState(() => _preferredDate = picked);
+    if (picked != null) {
+      setState(() {
+        if (dropoff) {
+          _preferredDropDate = picked;
+        } else {
+          _preferredDate = picked;
+        }
+      });
+    }
   }
 
   String _formatDate(DateTime? date) {
@@ -156,6 +166,13 @@ class _DonationPageState extends State<_DonationPageContent> {
     final m = date.month.toString().padLeft(2, '0');
     final y = date.year;
     return '$d/$m/$y';
+  }
+
+  String? _formatApiDate(DateTime? date) {
+    if (date == null) return null;
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
   }
 
   static const _primaryGreen = Color(0xFF2CE07F);
@@ -316,15 +333,14 @@ class _DonationPageState extends State<_DonationPageContent> {
               address: _addressController.text.trim(),
               pincode: _pinController.text.trim(),
               mobile: _contractController.text.trim(), // ✅ was 'phoneNumber'
-              preferredDate: _preferredDate != null
-                  ? '${_preferredDate!.day.toString().padLeft(2, '0')}'
-                      '/${_preferredDate!.month.toString().padLeft(2, '0')}'
-                      '/${_preferredDate!.year}'
-                  : null,
+              preferredDate: _formatApiDate(_preferredDate),
             )
           : null,
       dropoffDetails: _deliveryType == 'dropoff' && _selectedLibrary != null
-          ? DropoffDetails(libraryId: _selectedLibrary!.id)
+          ? DropoffDetails(
+              libraryId: _selectedLibrary!.id,
+              preferredDate: _formatApiDate(_preferredDropDate),
+            )
           : null,
     );
     context.read<DonateBookBloc>().add(SubmitBookDonationEvent(request));
@@ -338,11 +354,8 @@ class _DonationPageState extends State<_DonationPageContent> {
     if (_submittingMulti) return;
     setState(() => _submittingMulti = true);
     try {
-      final preferredDate = _preferredDate != null
-          ? '${_preferredDate!.day.toString().padLeft(2, '0')}'
-              '/${_preferredDate!.month.toString().padLeft(2, '0')}'
-              '/${_preferredDate!.year}'
-          : null;
+      final preferredDate = _formatApiDate(_preferredDate);
+      final preferredDropDate = _formatApiDate(_preferredDropDate);
 
       final books = <MultiBookEntry>[
         MultiBookEntry(
@@ -365,11 +378,16 @@ class _DonationPageState extends State<_DonationPageContent> {
                 'address': _addressController.text.trim(),
                 'pincode': _pinController.text.trim(),
                 'mobile': _contractController.text.trim(),
-                if (preferredDate != null) 'preferredDate': preferredDate,
+                if (preferredDate != null)
+                  'preferredPickupDate': preferredDate,
               }
             : null,
         dropoff: _deliveryType == 'dropoff' && _selectedLibrary != null
-            ? {'libraryId': _selectedLibrary!.id}
+            ? {
+                'libraryId': _selectedLibrary!.id,
+                if (preferredDropDate != null)
+                  'preferredDropDate': preferredDropDate,
+              }
             : null,
         bookImagePaths: [if (_bookImage != null) _bookImage!.path],
       );
@@ -1387,6 +1405,17 @@ class _DonationPageState extends State<_DonationPageContent> {
             },
           ),
         ],
+        if (_deliveryType == 'dropoff') ...[
+          const SizedBox(height: 8),
+          _label('Preferred Drop-off Date (optional)'),
+          const SizedBox(height: 8),
+          _dateTimeButton(
+            icon: Icons.calendar_month_outlined,
+            label: _formatDate(_preferredDropDate),
+            isPlaceholder: _preferredDropDate == null,
+            onTap: () => _pickDate(dropoff: true),
+          ),
+        ],
         const SizedBox(height: 32),
         _primaryButton('Next', _goToStep3),
         const SizedBox(height: 12),
@@ -1507,6 +1536,11 @@ class _DonationPageState extends State<_DonationPageContent> {
           ],
           if (!isPickup && _selectedLibrary != null)
             _confirmRow('Library', _selectedLibrary!.name),
+          if (!isPickup && _preferredDropDate != null)
+            _confirmRow(
+              'Preferred Date',
+              _formatDate(_preferredDropDate),
+            ),
         ]),
         const SizedBox(height: 16),
 

@@ -16,19 +16,6 @@ class BookFormatBottomSheet extends StatefulWidget {
 class _BookFormatBottomSheetState extends State<BookFormatBottomSheet> {
   String selectedFormat = '';
 
-  void _showComingSoon() {
-    Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Coming Soon!', style: GoogleFonts.poppins(fontSize: 14)),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _textDark,
-        duration: const Duration(seconds: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -106,7 +93,10 @@ class _BookFormatBottomSheetState extends State<BookFormatBottomSheet> {
                   label: 'Audio book',
                   description: 'Listen on the go',
                   isSelected: selectedFormat == 'audio',
-                  onTap: _showComingSoon,
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(context, '/donate-audiobook');
+                  },
                 ),
               ),
               SizedBox(width: size.width * 0.04),
@@ -116,7 +106,10 @@ class _BookFormatBottomSheetState extends State<BookFormatBottomSheet> {
                   label: 'Video book',
                   description: 'Watch & learn visually',
                   isSelected: selectedFormat == 'video',
-                  onTap: _showComingSoon,
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(context, '/donate-videobook');
+                  },
                 ),
               ),
             ],

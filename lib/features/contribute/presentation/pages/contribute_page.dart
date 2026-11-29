@@ -364,14 +364,29 @@ class _ContributePageState extends State<ContributePage> {
       children: [
         _chip(context, 'Hardcover', true),
         _chip(context, 'Digital Book', true),
-        _chip(context, 'Audio Book', false),
-        _chip(context, 'Video Book', false),
+        _chip(
+          context,
+          'Audio Book',
+          true,
+          onTap: () => Navigator.pushNamed(context, '/donate-audiobook'),
+        ),
+        _chip(
+          context,
+          'Video Book',
+          true,
+          onTap: () => Navigator.pushNamed(context, '/donate-videobook'),
+        ),
       ],
     );
   }
 
-  Widget _chip(BuildContext context, String label, bool available) {
-    return Chip(
+  Widget _chip(
+    BuildContext context,
+    String label,
+    bool available, {
+    VoidCallback? onTap,
+  }) {
+    return ActionChip(
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -404,6 +419,7 @@ class _ContributePageState extends State<ContributePage> {
             ? AppColors.primary.withValues(alpha: 0.3)
             : AppColors.borderColor(context),
       ),
+      onPressed: available ? onTap : null,
     );
   }
 
